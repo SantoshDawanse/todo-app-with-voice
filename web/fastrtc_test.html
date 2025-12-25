@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant - AI Todo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .status.idle {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .status.connecting {
+            background: #fff4e6;
+            color: #ff9800;
+        }
+        
+        .status.ready {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+        
+        .status.listening {
+            background: #e3f2fd;
+            color: #2196f3;
+            animation: pulse 2s infinite;
+        }
+        
+        .status.speaking {
+            background: #f3e5f5;
+            color: #9c27b0;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .wave-container {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin: 30px 0;
+        }
+        
+        .wave-bar {
+            width: 6px;
+            height: 20px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+            transition: height 0.1s ease;
+        }
+        
+        .wave-bar.active {
+            animation: wave 0.8s ease-in-out infinite;
+        }
+        
+        @keyframes wave {
+            0%, 100% { height: 20px; }
+            50% { height: 80px; }
+        }
+        
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(7) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(8) { animation-delay: 0.1s; }
+        
+        .main-button {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            transition: all 0.3s;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+        
+        .main-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+        }
+        
+        .main-button:active {
+            transform: scale(0.95);
+        }
+        
+        .main-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .main-button.listening {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: pulse-button 1.5s infinite;
+        }
+        
+        @keyframes pulse-button {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 8px 24px rgba(245, 87, 108, 0.4);
+            }
+            50% {
+                transform: scale(1.08);
+                box-shadow: 0 12px 32px rgba(245, 87, 108, 0.6);
+            }
+        }
+        
+        .conversation {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .message.assistant {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .message-label {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .tips {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .tips h3 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .tips ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .tips li {
+            padding: 4px 0;
+        }
+        
+        .tips li:before {
+            content: "💬 ";
+            margin-right: 8px;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        
+        .todos-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .todos-section h3 {
+            margin: 0 0 15px 0;
+            font-size: 16px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .refresh-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        
+        .refresh-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .todo-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .todo-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .todo-item.completed {
+            border-left-color: #4caf50;
+            opacity: 0.7;
+        }
+        
+        .todo-task {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .todo-meta {
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .todo-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .todo-status.not-started {
+            background: #fff4e6;
+            color: #ff9800;
+        }
+        
+        .todo-status.in-progress {
+            background: #e3f2fd;
+            color: #2196f3;
+        }
+        
+        .todo-status.completed {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+        
+        .no-todos {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Voice Assistant</h1>
+        <p class="subtitle">AI-powered todo management with natural conversation</p>
+        
+        <div id="status" class="status idle">
+            Click "Start Speaking" to begin
+        </div>
+        
+        <div class="wave-container">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+        </div>
+        
+        <button id="mainBtn" class="main-button" onclick="toggleVoice()">
+            Start Speaking
+        </button>
+        
+        <div id="conversation" class="conversation" style="display: none;"></div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <div class="todos-section">
+            <h3>
+                📋 Your Todos
+                <button class="refresh-btn" onclick="loadTodos()" title="Refresh todos">🔄</button>
+            </h3>
+            <ul id="todoList" class="todo-list">
+                <li class="no-todos">No todos yet. Try saying "Add a todo to..."</li>
+            </ul>
+        </div>
+        
+        <div class="tips">
+            <h3>Try saying:</h3>
+            <ul>
+                <li>"Add a todo to buy groceries tomorrow"</li>
+                <li>"What are my tasks?"</li>
+                <li>"Mark the first task as done"</li>
+                <li>"My name is Alex and I work as an engineer"</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let pc = null;
+        let isConnected = false;
+        let isListening = false;
+        let dataChannel = null;
+        let remoteAudio = null;
+        let speakingTimeout = null;
+        const userId = 'default-user';
+        
+        const statusDiv = document.getElementById('status');
+        const mainBtn = document.getElementById('mainBtn');
+        const conversation = document.getElementById('conversation');
+        const errorDiv = document.getElementById('error');
+        const waveBars = document.querySelectorAll('.wave-bar');
+        const todoList = document.getElementById('todoList');
+        
+        // Load todos on page load
+        loadTodos();
+        
+        // Refresh todos every 5 seconds when connected
+        setInterval(() => {
+            if (isConnected) {
+                loadTodos();
+            }
+        }, 5000);
+        
+        function updateStatus(text, className) {
+            statusDiv.textContent = text;
+            statusDiv.className = 'status ' + className;
+        }
+        
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        function addMessage(text, type) {
+            conversation.style.display = 'block';
+            const msg = document.createElement('div');
+            msg.className = 'message ' + type;
+            
+            const label = document.createElement('div');
+            label.className = 'message-label';
+            label.textContent = type === 'user' ? 'You' : 'Assistant';
+            
+            const content = document.createElement('div');
+            content.textContent = text;
+            
+            msg.appendChild(label);
+            msg.appendChild(content);
+            conversation.appendChild(msg);
+            conversation.scrollTop = conversation.scrollHeight;
+        }
+        
+        function setWaveActive(active) {
+            waveBars.forEach(bar => {
+                if (active) {
+                    bar.classList.add('active');
+                } else {
+                    bar.classList.remove('active');
+                }
+            });
+        }
+        
+        async function loadTodos() {
+            try {
+                const response = await fetch(`http://localhost:8000/api/todos?user_id=${userId}`);
+                if (!response.ok) {
+                    throw new Error('Failed to load todos');
+                }
+                
+                const data = await response.json();
+                displayTodos(data.todos);
+            } catch (error) {
+                console.error('Error loading todos:', error);
+            }
+        }
+        
+        function displayTodos(todos) {
+            if (!todos || todos.length === 0) {
+                todoList.innerHTML = '<li class="no-todos">No todos yet. Try saying "Add a todo to..."</li>';
+                return;
+            }
+            
+            todoList.innerHTML = '';
+            todos.forEach(todo => {
+                const li = document.createElement('li');
+                li.className = `todo-item ${todo.status === 'completed' ? 'completed' : ''}`;
+                
+                const taskDiv = document.createElement('div');
+                taskDiv.className = 'todo-task';
+                taskDiv.textContent = todo.task;
+                
+                const metaDiv = document.createElement('div');
+                metaDiv.className = 'todo-meta';
+                
+                // Status badge
+                const statusSpan = document.createElement('span');
+                statusSpan.className = `todo-status ${todo.status.replace(' ', '-')}`;
+                statusSpan.textContent = todo.status;
+                metaDiv.appendChild(statusSpan);
+                
+                // Time to complete
+                if (todo.time_to_complete) {
+                    const timeSpan = document.createElement('span');
+                    timeSpan.textContent = `⏱️ ${todo.time_to_complete} min`;
+                    metaDiv.appendChild(timeSpan);
+                }
+                
+                // Deadline
+                if (todo.deadline) {
+                    const deadlineSpan = document.createElement('span');
+                    const date = new Date(todo.deadline);
+                    deadlineSpan.textContent = `📅 ${date.toLocaleDateString()}`;
+                    metaDiv.appendChild(deadlineSpan);
+                }
+                
+                li.appendChild(taskDiv);
+                li.appendChild(metaDiv);
+                todoList.appendChild(li);
+            });
+        }
+        
+        function handleServerMessage(message) {
+            console.log('📨 Server message:', message);
+            
+            if (message.type === 'log') {
+                // Handle FastRTC log messages
+                switch(message.data) {
+                    case 'started_talking':
+                        console.log('👂 User started talking');
+                        updateStatus('🎤 Listening...', 'listening');
+                        setWaveActive(true);
+                        break;
+                    
+                    case 'pause_detected':
+                        console.log('⏸️ Pause detected');
+                        updateStatus('🤔 Processing...', 'connecting');
+                        setWaveActive(false);
+                        break;
+                    
+                    case 'response_starting':
+                        console.log('🔊 Response starting');
+                        updateStatus('🔊 Assistant is speaking...', 'speaking');
+                        setWaveActive(true);
+                        
+                        // Clear any existing timeout
+                        if (speakingTimeout) {
+                            clearTimeout(speakingTimeout);
+                        }
+                        
+                        // Set timeout to return to listening state
+                        // This handles the case where we don't get an explicit "done" message
+                        speakingTimeout = setTimeout(() => {
+                            if (isConnected) {
+                                console.log('⏱️ Speaking timeout - returning to listening');
+                                updateStatus('🎤 Listening... speak naturally', 'listening');
+                                setWaveActive(false);
+                            }
+                        }, 10000); // 10 seconds timeout
+                        break;
+                    
+                    default:
+                        console.log('ℹ️ Log:', message.data);
+                }
+            } else if (message.type === 'error') {
+                console.error('❌ Server error:', message.data);
+                showError(message.data);
+            } else if (message.type === 'warning') {
+                console.warn('⚠️ Server warning:', message.data);
+            }
+        }
+        
+        async function connect() {
+            try {
+                updateStatus('Requesting microphone access...', 'connecting');
+                mainBtn.disabled = true;
+                
+                // Get microphone
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+                
+                // Create peer connection
+                pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+                
+                // Create data channel for receiving messages
+                dataChannel = pc.createDataChannel('webrtc');
+                dataChannel.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+                        console.log('📨 Data channel message:', message);
+                        handleServerMessage(message);
+                    } catch (e) {
+                        console.error('Failed to parse message:', e);
+                    }
+                };
+                
+                dataChannel.onopen = () => {
+                    console.log('✅ Data channel opened');
+                };
+                
+                dataChannel.onerror = (error) => {
+                    console.error('❌ Data channel error:', error);
+                };
+                
+                // Add local stream
+                stream.getTracks().forEach(track => {
+                    pc.addTrack(track, stream);
+                });
+                
+                // Handle incoming audio
+                pc.ontrack = (event) => {
+                    console.log('🎵 Received audio track');
+                    
+                    // Create or reuse audio element
+                    if (!remoteAudio) {
+                        remoteAudio = new Audio();
+                        remoteAudio.autoplay = true;
+                        document.body.appendChild(remoteAudio); // Add to DOM to ensure it works
+                    }
+                    
+                    remoteAudio.srcObject = event.streams[0];
+                    
+                    // Try to play with error handling
+                    remoteAudio.play().then(() => {
+                        console.log('✅ Audio playback started');
+                    }).catch(error => {
+                        console.error('❌ Audio playback failed:', error);
+                        showError('Audio playback failed. Please check browser permissions.');
+                    });
+                    
+                    // Monitor the track state
+                    const audioTrack = event.streams[0].getAudioTracks()[0];
+                    if (audioTrack) {
+                        console.log('🎵 Audio track state:', audioTrack.readyState);
+                        audioTrack.onended = () => {
+                            console.log('🔇 Audio track ended');
+                        };
+                    }
+                };
+                
+                // Handle connection state
+                pc.oniceconnectionstatechange = () => {
+                    if (pc.iceConnectionState === 'connected') {
+                        isConnected = true;
+                        updateStatus('🎤 Listening... speak naturally', 'listening');
+                        mainBtn.textContent = 'Stop';
+                        mainBtn.classList.add('listening');
+                        mainBtn.disabled = false;
+                    } else if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+                        disconnect();
+                    }
+                };
+                
+                // Create and send offer
+                updateStatus('Connecting to AI...', 'connecting');
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                
+                // Wait for ICE gathering
+                await new Promise(resolve => {
+                    if (pc.iceGatheringState === 'complete') {
+                        resolve();
+                    } else {
+                        pc.onicegatheringstatechange = () => {
+                            if (pc.iceGatheringState === 'complete') {
+                                resolve();
+                            }
+                        };
+                    }
+                });
+                
+                // Send to server (FastRTC Stream endpoint)
+                const response = await fetch('http://localhost:8000/webrtc/offer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sdp: pc.localDescription.sdp,
+                        type: pc.localDescription.type,
+                        webrtc_id: userId  // Required by FastRTC Stream
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                await pc.setRemoteDescription({ type: data.type, sdp: data.sdp });
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                showError('Failed to connect: ' + error.message);
+                updateStatus('Click "Start Speaking" to begin', 'idle');
+                mainBtn.disabled = false;
+                mainBtn.textContent = 'Start Speaking';
+            }
+        }
+        
+        function disconnect() {
+            if (speakingTimeout) {
+                clearTimeout(speakingTimeout);
+                speakingTimeout = null;
+            }
+            if (dataChannel) {
+                dataChannel.close();
+                dataChannel = null;
+            }
+            if (remoteAudio) {
+                remoteAudio.srcObject = null;
+                remoteAudio = null;
+            }
+            if (pc) {
+                pc.close();
+                pc = null;
+            }
+            isConnected = false;
+            updateStatus('Click "Start Speaking" to begin', 'idle');
+            mainBtn.textContent = 'Start Speaking';
+            mainBtn.classList.remove('listening');
+            setWaveActive(false);
+        }
+        
+        function toggleVoice() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+        
+        // Clean up on page close
+        window.addEventListener('beforeunload', disconnect);
+    </script>
+</body>
+</html>

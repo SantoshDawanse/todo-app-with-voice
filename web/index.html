@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Todo List</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🤖 AI Todo Assistant</h1>
+            <div class="status" id="status">
+                <span class="dot"></span>
+                <span id="statusText">Ready</span>
+            </div>
+        </header>
+
+        <!-- Input Section -->
+        <section class="input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Type a message or use voice..."
+                    autocomplete="off"
+                >
+                <button id="sendBtn" class="btn btn-primary">
+                    <span>Send</span>
+                </button>
+                <button id="voiceBtn" class="btn btn-voice">
+                    <span id="voiceIcon">🎤</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Chat Section -->
+        <section class="chat-section">
+            <div id="messages" class="messages">
+                <div class="message system">
+                    👋 Welcome! I'm your AI assistant. Try saying "Add a todo to buy groceries" or type your message.
+                </div>
+            </div>
+        </section>
+
+        <!-- Todos Section -->
+        <section class="todos-section">
+            <div class="section-header">
+                <h2>📋 Your Todos</h2>
+                <button id="refreshBtn" class="btn btn-small">↻</button>
+            </div>
+            <div id="todos" class="todos">
+                <div class="empty-state">No todos yet. Ask me to add some!</div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/js/config.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/voice.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+
